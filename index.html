@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="initial-scale=1,width=device-width">
+<title>Penilaian Koridor Jalan ITB Kampus Jatinangor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/leaflet.css">
+<style>
+:root{--ink:#0f1b2d;--ink2:#18283f;--ln:rgba(255,255,255,.12);--tx:#eaf0f7;--mu:#9fb0c4;--ac:#f2c14e;--r:14px}
+*{box-sizing:border-box}
+html,body,#map{height:100%;margin:0}
+body{font:14px/1.45 Figtree,system-ui,sans-serif;color:var(--tx);background:var(--ink)}
+#map{background:var(--ink)}
+.btn{background:rgba(15,27,45,.9);color:var(--tx);border:1px solid var(--ln);border-radius:10px;height:40px;min-width:40px;padding:0 12px;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(10px);transition:background .2s,transform .15s}
+.btn:hover{background:var(--ink2)}.btn:active{transform:scale(.96)}
+.btn.on{border-color:var(--ac);color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.panel{position:absolute;z-index:1000;top:12px;left:12px;bottom:12px;width:340px;display:flex;flex-direction:column;background:rgba(15,27,45,.9);backdrop-filter:blur(14px);border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.panel.closed{transform:translateX(calc(-100% - 24px))}
+#tog{position:absolute;z-index:1001;top:12px;left:364px;transition:left .35s cubic-bezier(.2,.8,.2,1)}
+body.closed #tog{left:12px}
+header{padding:18px 18px 12px}
+h1{font:700 21px/1.15 'Bricolage Grotesque',system-ui,sans-serif;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0;color:var(--mu)}
+.view{display:flex;flex-direction:column;min-height:0;flex:1;padding:0 18px 14px}
+.view[hidden]{display:none}
+#detail{overflow:auto}
+.bar{display:flex;height:10px;gap:2px;margin:6px 0 12px;border-radius:6px;overflow:hidden}
+.bar i{display:block;transition:flex-grow .5s}
+.chips{display:grid;gap:6px;margin-bottom:12px}
+.chip{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:transparent;color:var(--tx);font:inherit;cursor:pointer;text-align:left;transition:opacity .2s,background .2s}
+.chip:hover{background:rgba(255,255,255,.06)}
+.chip.off{opacity:.4}
+.chip b{margin-left:auto;font-weight:600}
+.chip small{color:var(--mu);font-size:12px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+input[type=search]{width:100%;height:40px;border-radius:10px;border:1px solid var(--ln);background:rgba(255,255,255,.06);color:var(--tx);padding:0 12px;font:inherit;margin-bottom:6px}
+#count{color:var(--mu);font-size:12px;margin:2px 0 4px}
+#list{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+#list button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 6px;background:none;border:0;border-bottom:1px solid var(--ln);color:var(--tx);font:inherit;text-align:left;cursor:pointer;border-radius:6px;transition:background .15s,padding .15s}
+#list button:hover{background:rgba(255,255,255,.07);padding-left:12px}
+#list small{display:block;color:var(--mu)}
+.back{margin:0 0 12px;align-self:flex-start}
+.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;cursor:zoom-in;margin-bottom:12px;background:var(--ink2)}
+h2{font:700 20px/1.2 'Bricolage Grotesque',system-ui,sans-serif;margin:0 0 8px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 8px;border-radius:99px;border:1px solid var(--ln);font-weight:600;margin-right:8px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+.kv div{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px}
+.kv dt{color:var(--mu);font-size:12px}.kv dd{margin:0;font-weight:600}
+.dock{position:absolute;z-index:1000;right:12px;bottom:40px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.zoom{display:flex;flex-direction:column;border-radius:10px;overflow:hidden}
+.zoom .btn{border-radius:0;font-size:18px}
+#lb{position:fixed;inset:0;z-index:3000;background:rgba(5,10,20,.92);display:grid;place-items:center;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{max-width:94vw;max-height:92vh;border-radius:10px}
+.tip{background:var(--ink);color:var(--tx);border:1px solid var(--ln);border-radius:8px;font:600 13px Figtree,system-ui,sans-serif}
+.tip:before{display:none}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.6s .3s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.draw{animation:none;stroke-dasharray:none}.panel,#tog{transition:none}}
+@media(max-width:700px){
+.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:52vh}
+.panel.closed{transform:translateY(calc(100% + 16px))}
+#tog,body.closed #tog{left:12px}
+.dock{top:12px;bottom:auto}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="tog" class="btn" aria-label="Tampilkan atau sembunyikan panel">Panel</button>
+<aside class="panel" id="panel">
+  <header><h1>Koridor Jalan ITB Jatinangor</h1><p>Hasil penilaian ruas jalan di dalam kampus</p></header>
+  <section id="home" class="view">
+    <div class="bar" id="bar"></div>
+    <div class="chips" id="chips"></div>
+    <input id="q" type="search" placeholder="Cari nama ruas jalan" aria-label="Cari ruas jalan">
+    <div id="count"></div>
+    <ul id="list"></ul>
+  </section>
+  <section id="detail" class="view" hidden></section>
+</aside>
+<div class="dock">
+  <button class="btn on" id="bBatas">Batas kampus</button>
+  <button class="btn" id="bBase">Peta jalan</button>
+  <div class="zoom">
+    <button class="btn" id="zi" aria-label="Perbesar">+</button>
+    <button class="btn" id="zo" aria-label="Perkecil">−</button>
+    <button class="btn" id="zh" aria-label="Kembali ke tampilan awal">⌂</button>
+  </div>
+</div>
+<div id="lb" hidden><img alt="Foto ruas jalan"></div>
+
+<script src="js/leaflet.js"></script>
+<script src="js/leaflet-hash.js"></script>
+<script src="data/BatasDaerah_1.js"></script>
+<script src="data/PenilaianKoridorJalan_2.js"></script>
+<script>
+var HOME=[[-6.928962975880189,107.76615930828102],[-6.92764274853345,107.77332680591492]];
+var NIL={ok:{t:'Cukup Memadai',c:'#5fd35a'},bad:{t:'Kurang',c:'#ff5040'},oth:{t:'Lainnya',c:'#4de3c4'}};
+var FIELDS=[['LebarK','Lebar koridor'],['Rambu','Rambu'],['Kelancaran','Kelancaran'],['Efisien','Efisiensi'],['Akses Park','Akses parkir'],['J.Landai','Jalur landai'],['Pencahayaa','Pencahayaan'],['Sirkulasi','Sirkulasi']];
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var cat=function(f){var n=f.properties.Nilai;return n==='Cukup Memadai'?'ok':n==='Kurang'?'bad':'oth'};
+var nama=function(f){return f.properties.Nama||('Ruas '+f.properties.id)};
+var fmt=function(m){return m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m'};
+
+var map=L.map('map',{zoomControl:false,maxZoom:28,minZoom:1}).fitBounds(HOME);
+new L.Hash(map);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+var sat=L.tileLayer('https://mt0.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{maxZoom:28,maxNativeZoom:20}).addTo(map);
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:28,maxNativeZoom:19,attribution:'© OpenStreetMap'});
+var batas=L.geoJson(json_BatasDaerah_1,{interactive:false,style:{color:'#f2c14e',weight:3,dashArray:'8 6',fillOpacity:0}}).addTo(map);
+
+var data=json_PenilaianKoridorJalan_2, feats=data.features;
+var vis={ok:true,bad:true,oth:true}, term='', sel=null, casing, lines, ring, lens=new Map(), tot={ok:0,bad:0,oth:0}, num={ok:0,bad:0,oth:0};
+
+function measure(l){var s=0;(function w(x){if(x[0] instanceof L.LatLng){for(var i=1;i<x.length;i++)s+=x[i-1].distanceTo(x[i])}else x.forEach(w)})(l.getLatLngs());return s}
+L.geoJson(data).eachLayer(function(l){var f=l.feature,m=measure(l);lens.set(f,m);tot[cat(f)]+=m;num[cat(f)]++});
+
+var show=function(f){return vis[cat(f)]&&(!term||nama(f).toLowerCase().indexOf(term)>-1)};
+var base=function(f){return {color:NIL[cat(f)].c,weight:5,opacity:1,lineCap:'round',lineJoin:'round'}};
+
+function draw(first){
+  [casing,lines].forEach(function(l){if(l)map.removeLayer(l)});
+  casing=L.geoJson(data,{filter:show,interactive:false,style:{color:'#0b1220',weight:10,opacity:.85,lineCap:'round',lineJoin:'round'}}).addTo(map);
+  lines=L.geoJson(data,{filter:show,style:base,onEachFeature:function(f,l){
+    l.bindTooltip(esc(nama(f)),{sticky:true,className:'tip'});
+    l.on({mouseover:function(){if(f!==sel){l.setStyle({weight:8});l.bringToFront()}},
+          mouseout:function(){lines.resetStyle(l)},
+          click:function(){select(f)}});
+  }}).addTo(map);
+  if(ring)ring.bringToFront(),lines.bringToFront();
+  if(first)lines.eachLayer(function(l){var p=l._path;if(!p)return;p.setAttribute('pathLength','1');p.classList.add('draw');p.addEventListener('animationend',function(){p.classList.remove('draw')})});
+  renderList();
+}
+
+function renderStats(){
+  var all=tot.ok+tot.bad+tot.oth||1;
+  $('bar').innerHTML=Object.keys(NIL).map(function(k){return '<i style="flex-grow:'+tot[k]/all*100+';background:'+NIL[k].c+'"></i>'}).join('');
+  $('chips').innerHTML=Object.keys(NIL).filter(function(k){return num[k]}).map(function(k){
+    return '<button class="chip'+(vis[k]?'':' off')+'" data-k="'+k+'" aria-pressed="'+vis[k]+'"><span class="dot" style="background:'+NIL[k].c+'"></span>'+NIL[k].t+'<b>'+num[k]+' ruas<br><small>'+fmt(tot[k])+'</small></b></button>';
+  }).join('');
+}
+function renderList(){
+  var items=feats.filter(show).sort(function(a,b){return nama(a).localeCompare(nama(b),'id',{numeric:true})});
+  $('count').textContent=items.length+' dari '+feats.length+' ruas';
+  $('list').innerHTML=items.length?items.map(function(f){var i=feats.indexOf(f);
+    return '<li><button data-i="'+i+'"><span class="dot" style="background:'+NIL[cat(f)].c+'"></span><span>'+esc(nama(f))+'<small>'+esc(f.properties.Nilai||'Belum dinilai')+' · '+fmt(lens.get(f))+'</small></span></button></li>'}).join('')
+    :'<li style="color:var(--mu);padding:12px 0">Tidak ada ruas yang cocok. Ubah kata kunci atau aktifkan kembali kategori di atas.</li>';
+}
+
+function layerOf(f){var r;lines.eachLayer(function(l){if(l.feature===f)r=l});return r}
+function select(f){
+  sel=f;var p=f.properties;
+  if(ring)map.removeLayer(ring);
+  ring=L.geoJson(f,{interactive:false,style:{color:'#fff',weight:13,opacity:.9,lineCap:'round'}}).addTo(map);
+  casing.bringToFront();ring.bringToFront();lines.bringToFront();
+  var l=layerOf(f);
+  if(l){var wide=innerWidth>700&&!document.body.classList.contains('closed');
+    map.flyToBounds(l.getBounds(),{paddingTopLeft:[wide?380:50,50],paddingBottomRight:[70,innerWidth>700?50:innerHeight*.5],maxZoom:20,duration:.9})}
+  var foto=p.Foto?'images/'+String(p.Foto).replace(/[\\/:]/g,'_').trim():'';
+  var rows=FIELDS.filter(function(x){return p[x[0]]!=null&&p[x[0]]!==''}).map(function(x){return '<div><dt>'+x[1]+'</dt><dd>'+esc(p[x[0]])+'</dd></div>'}).join('');
+  $('detail').innerHTML='<button class="btn back" id="back">‹ Semua ruas</button>'
+    +(foto?'<img class="ph" src="'+esc(foto)+'" alt="Foto '+esc(nama(f))+'" onerror="this.remove()">':'')
+    +'<h2>'+esc(nama(f))+'</h2><span class="badge"><span class="dot" style="background:'+NIL[cat(f)].c+'"></span>'+esc(p.Nilai||'Belum dinilai')+'</span><span style="color:var(--mu)">'+fmt(lens.get(f))+'</span>'
+    +(rows?'<dl class="kv">'+rows+'</dl>':'');
+  $('home').hidden=true;$('detail').hidden=false;$('detail').scrollTop=0;
+  setPanel(true);
+}
+function back(){
+  sel=null;if(ring){map.removeLayer(ring);ring=null}
+  $('detail').hidden=true;$('home').hidden=false;
+}
+function setPanel(open){$('panel').classList.toggle('closed',!open);document.body.classList.toggle('closed',!open)}
+
+$('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;vis[b.dataset.k]=!vis[b.dataset.k];renderStats();draw()});
+$('list').addEventListener('click',function(e){var b=e.target.closest('button');if(b)select(feats[b.dataset.i])});
+$('q').addEventListener('input',function(e){term=e.target.value.trim().toLowerCase();draw()});
+$('detail').addEventListener('click',function(e){
+  if(e.target.closest('#back'))back();
+  if(e.target.classList.contains('ph')){$('lb').querySelector('img').src=e.target.src;$('lb').hidden=false}
+});
+$('lb').addEventListener('click',function(){this.hidden=true});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!$('lb').hidden)$('lb').hidden=true;else if(sel)back()}});
+$('tog').addEventListener('click',function(){setPanel($('panel').classList.contains('closed'))});
+$('zi').onclick=function(){map.zoomIn()};$('zo').onclick=function(){map.zoomOut()};
+$('zh').onclick=function(){map.flyToBounds(HOME,{duration:.9})};
+$('bBatas').onclick=function(){var on=map.hasLayer(batas);on?map.removeLayer(batas):map.addLayer(batas);this.classList.toggle('on',!on)};
+$('bBase').onclick=function(){var s=map.hasLayer(sat);if(s){map.removeLayer(sat);map.addLayer(osm)}else{map.removeLayer(osm);map.addLayer(sat)}osm.bringToBack();sat.bringToBack();this.textContent=s?'Satelit':'Peta jalan'};
+map.on('click',function(){if(sel)back()});
+
+if(innerWidth<=700)setPanel(false);
+renderStats();draw(true);
+</script>
+</body>
+</html>
